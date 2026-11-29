@@ -14,6 +14,7 @@
 
 package com.android.systemui.shared.clocks
 
+import android.app.WallpaperManager
 import android.content.ComponentCallbacks
 import android.content.ContentResolver
 import android.content.Context
@@ -43,6 +44,7 @@ object ClockSettingsRepository {
     const val SETTING_INFO_DISPLAY_MODE = "ax_clock_info_display_mode"
     const val SETTING_INFO_DISPLAY_SOURCES = "ax_clock_info_display_sources"
     const val SETTING_CLOCK_COLOR = "ax_clock_color"
+    const val SETTING_CLOCK_MATERIAL_COLOR = "ax_clock_material_color"
     const val SETTING_OPLUS_CLASSIC_FACE = "ax_clock_oplus_classic_face"
     const val SETTING_OPLUS_BIG_FACE = "ax_clock_oplus_big_face"
     const val SETTING_OPLUS_BIG_DUAL_TONE = "ax_clock_oplus_big_dual_tone"
@@ -132,6 +134,8 @@ object ClockSettingsRepository {
     @JvmField val infoDisplaySourcesUri: Uri =
         Settings.Secure.getUriFor(SETTING_INFO_DISPLAY_SOURCES)
     @JvmField val clockColorUri: Uri = Settings.Secure.getUriFor(SETTING_CLOCK_COLOR)
+    @JvmField val clockMaterialColorUri: Uri =
+        Settings.Secure.getUriFor(SETTING_CLOCK_MATERIAL_COLOR)
     @JvmField val oplusClassicFaceSettingUri: Uri =
         Settings.Secure.getUriFor(SETTING_OPLUS_CLASSIC_FACE)
     @JvmField val oplusBigFaceSettingUri: Uri =
@@ -183,6 +187,9 @@ object ClockSettingsRepository {
     private val _clockColorOverride = MutableStateFlow<Int?>(null)
     val clockColorOverride: StateFlow<Int?> = _clockColorOverride.asStateFlow()
 
+    @Volatile var isMaterialClockColorEnabled: Boolean = false
+    private var wallpaperManager: WallpaperManager? = null
+
     private val _oplusClassicFace = MutableStateFlow(OPLUS_CLASSIC_FACE_DEFAULT)
     val oplusClassicFace: StateFlow<String> = _oplusClassicFace.asStateFlow()
 
@@ -211,6 +218,9 @@ object ClockSettingsRepository {
     @Volatile private var positionLayout = DisplayUtils.DisplayLayout.PHONE
     @Volatile private var registered = false
     private val handler = Handler(Looper.getMainLooper())
+
+    private val wallpaperColorsListener =
+        WallpaperManager.OnColorsChangedListener { _, _ -> refreshMaterialClockColor() }
 
     private val componentCallbacks =
         object : ComponentCallbacks {
@@ -254,6 +264,9 @@ object ClockSettingsRepository {
                 clockColorUri -> {
                     _clockColorOverride.value = readClockColor(cr)
                 }
+                clockMaterialColorUri -> {
+                    _clockColorOverride.value = readClockColor(cr)
+                }
                 oplusClassicFaceSettingUri -> {
                     _oplusClassicFace.value = readOplusClassicFace(cr)
                 }
@@ -289,6 +302,12 @@ object ClockSettingsRepository {
         val cr = stableContext.contentResolver
         positionLayout = DisplayUtils.getCurrentDisplayLayout(context)
 
+        wallpaperManager = WallpaperManager.getInstance(stableContext)
+        try {
+            wallpaperManager?.addOnColorsChangedListener(wallpaperColorsListener, handler)
+        } catch (_: Exception) {
+        }
+
         cr.registerContentObserver(clockFaceUri, false, observer)
         sizeSettingUris.forEach { cr.registerContentObserver(it, false, observer) }
         horizontalOffsetUris.forEach { cr.registerContentObserver(it, false, observer) }
@@ -299,6 +318,7 @@ object ClockSettingsRepository {
         cr.registerContentObserver(infoDisplayModeUri, false, observer)
         cr.registerContentObserver(infoDisplaySourcesUri, false, observer)
         cr.registerContentObserver(clockColorUri, false, observer)
+        cr.registerContentObserver(clockMaterialColorUri, false, observer)
         cr.registerContentObserver(oplusClassicFaceSettingUri, false, observer)
         cr.registerContentObserver(oplusBigFaceSettingUri, false, observer)
         cr.registerContentObserver(oplusBigDualToneUri, false, observer)
@@ -501,6 +521,11 @@ object ClockSettingsRepository {
     }
 
     private fun readClockColor(cr: ContentResolver): Int? {
+        isMaterialClockColorEnabled =
+            Settings.Secure.getInt(cr, SETTING_CLOCK_MATERIAL_COLOR, 0) == 1
+        if (isMaterialClockColorEnabled) {
+            return resolveMaterialClockColor()
+        }
         val raw = Settings.Secure.getString(cr, SETTING_CLOCK_COLOR)
         if (raw.isNullOrEmpty() || raw == COLOR_AUTO) return null
         return try {
@@ -508,6 +533,66 @@ object ClockSettingsRepository {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun refreshMaterialClockColor() {
+        if (!isMaterialClockColorEnabled) return
+        val color = resolveMaterialClockColor() ?: return
+        if (color != _clockColorOverride.value) {
+            _clockColorOverride.value = color
+        }
+    }
+
+    private fun resolveMaterialClockColor(): Int? {
+        val context = displayContext ?: return null
+        val manager =
+            wallpaperManager
+                ?: WallpaperManager.getInstance(context.applicationContext ?: context).also {
+                    wallpaperManager = it
+                }
+        val colors =
+            try {
+                manager.getWallpaperColors(WallpaperManager.FLAG_LOCK)
+                    ?: manager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+            } catch (_: Exception) {
+                null
+            }
+        val source =
+            colors?.primaryColor?.toArgb()
+                ?: colors?.secondaryColor?.toArgb()
+                ?: colors?.tertiaryColor?.toArgb()
+                ?: fallbackMaterialColor(context)
+        return normalizeMaterialColor(source)
+    }
+
+    private fun fallbackMaterialColor(context: Context): Int {
+        return try {
+            context.getColor(android.R.color.system_accent1_500)
+        } catch (_: Exception) {
+            AndroidColor.WHITE
+        }
+    }
+
+    private fun normalizeMaterialColor(color: Int): Int {
+        val hsv = FloatArray(3)
+        AndroidColor.colorToHSV(color, hsv)
+        hsv[1] = hsv[1].coerceAtLeast(0.45f)
+        hsv[2] = hsv[2].coerceIn(0.60f, 0.90f)
+        return AndroidColor.HSVToColor(hsv)
+    }
+
+    @JvmStatic
+    fun adjustMaterialColorForRegion(color: Int, regionDark: Boolean): Int {
+        val hsv = FloatArray(3)
+        AndroidColor.colorToHSV(color, hsv)
+        if (regionDark) {
+            hsv[1] = hsv[1].coerceAtMost(0.62f)
+            hsv[2] = hsv[2].coerceAtLeast(0.82f)
+        } else {
+            hsv[1] = hsv[1].coerceAtLeast(0.60f)
+            hsv[2] = hsv[2].coerceAtMost(0.55f)
+        }
+        return AndroidColor.HSVToColor(hsv)
     }
 
     private fun readOplusClassicFace(cr: ContentResolver): String {

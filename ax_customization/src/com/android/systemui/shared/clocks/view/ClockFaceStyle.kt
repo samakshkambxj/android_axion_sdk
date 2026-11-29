@@ -100,7 +100,13 @@ data class BitmapFaceConfig(
 
     fun clockColor(isDoze: Boolean, isScreenOff: Boolean, isRegionDark: Boolean): Int {
         if (isDoze || isScreenOff) return Color.WHITE
-        ClockSettingsRepository.clockColorOverride.value?.let { return it }
+        ClockSettingsRepository.clockColorOverride.value?.let {
+            return if (ClockSettingsRepository.isMaterialClockColorEnabled) {
+                ClockSettingsRepository.adjustMaterialColorForRegion(it, isRegionDark)
+            } else {
+                it
+            }
+        }
         return when (colorMode) {
             ColorMode.STANDARD -> {
                 if (isRegionDark) Color.WHITE else Color.BLACK

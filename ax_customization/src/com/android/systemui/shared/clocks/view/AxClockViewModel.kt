@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import com.android.systemui.shared.clocks.ClockSettingsRepository
 
 class AxClockViewModel(
     private val state: AxClockState,
@@ -54,7 +55,15 @@ class AxClockViewModel(
     fun tintColor(isDoze: Boolean, screenOff: Boolean, regionDark: Boolean): Color {
         val override by state.clockColorOverrideState
         if (isDoze || screenOff) return Color.White
-        override?.let { return Color(it) }
+        override?.let {
+            return Color(
+                if (ClockSettingsRepository.isMaterialClockColorEnabled) {
+                    ClockSettingsRepository.adjustMaterialColorForRegion(it, regionDark)
+                } else {
+                    it
+                }
+            )
+        }
         return if (regionDark) Color.White else Color.Black
     }
 
