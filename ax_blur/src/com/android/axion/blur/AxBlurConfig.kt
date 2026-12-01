@@ -32,8 +32,13 @@ object AxBlurConfig {
 
     const val KEY_SYSTEM_BLUR_RADIUS_PCT = "system_blur_radius_pct"
     const val MIN_BLUR_RADIUS_PCT = 0f
-    const val MAX_BLUR_RADIUS_PCT = 100f
-    const val DEFAULT_BLUR_RADIUS_PCT = MAX_BLUR_RADIUS_PCT
+
+    /** Percent value that maps to [getMaxBlurRadiusPx] (the historical 100% strength). */
+    const val BASE_BLUR_RADIUS_PCT = 100f
+
+    /** Highest percent users can pick; 200% doubles [getMaxBlurRadiusPx]. */
+    const val MAX_BLUR_RADIUS_PCT = 200f
+    const val DEFAULT_BLUR_RADIUS_PCT = BASE_BLUR_RADIUS_PCT
 
     const val KEY_LAUNCHER_BLUR_ENABLED = "pulse_launcher_blur_enabled"
     const val KEY_LAUNCHER_BLUR_RADIUS_PCT = "pulse_launcher_blur_radius_pct"
@@ -77,7 +82,7 @@ object AxBlurConfig {
         val maxRadius = getMaxBlurRadiusPx(context, baseRadiusPx)
         val percent = getSecureFloat(context, KEY_SYSTEM_BLUR_RADIUS_PCT, DEFAULT_BLUR_RADIUS_PCT)
         if (!percent.isFinite()) return maxRadius
-        return maxRadius * percent.coerceIn(MIN_BLUR_RADIUS_PCT, MAX_BLUR_RADIUS_PCT) / MAX_BLUR_RADIUS_PCT
+        return maxRadius * percent.coerceIn(MIN_BLUR_RADIUS_PCT, MAX_BLUR_RADIUS_PCT) / BASE_BLUR_RADIUS_PCT
     }
 
     @JvmStatic

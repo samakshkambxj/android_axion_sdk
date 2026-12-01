@@ -51,9 +51,14 @@ internal class AxBackdropBlurInteractor(
         } else {
             storedRadius
         }
+        val maxAllowedRadius = if (spec.radiusInPercent) {
+            maxRadius * spec.maxPercent / FULL_BLUR_PERCENT
+        } else {
+            maxRadius
+        }
         return AxBackdropBlurSettingsModel(
             enabled = true,
-            blurRadiusPx = radius.sanitize(maxRadius),
+            blurRadiusPx = radius.sanitize(maxAllowedRadius),
         )
     }
 

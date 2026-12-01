@@ -26,6 +26,8 @@ data class AxBackdropBlurSettingsSpec internal constructor(
     internal val defaultRadiusPx: Float?,
     internal val maxRadiusPx: Float?,
     internal val radiusInPercent: Boolean,
+    /** Highest stored percent that maps to a radius above [maxRadiusPx]; 100% is base strength. */
+    internal val maxPercent: Float,
 ) {
     companion object {
         private const val KEY_SYSTEM_BLUR_RADIUS_PCT = AxBlurConfig.KEY_SYSTEM_BLUR_RADIUS_PCT
@@ -39,6 +41,7 @@ data class AxBackdropBlurSettingsSpec internal constructor(
             defaultRadiusPx = null,
             maxRadiusPx = null,
             radiusInPercent = true,
+            maxPercent = AxBlurConfig.MAX_BLUR_RADIUS_PCT,
         )
 
         @JvmStatic
@@ -59,6 +62,7 @@ data class AxBackdropBlurSettingsSpec internal constructor(
                 defaultRadiusPx = defaultRadiusPx,
                 maxRadiusPx = maxRadiusPx,
                 radiusInPercent = true,
+                maxPercent = AxBlurConfig.MAX_LAUNCHER_BLUR_RADIUS_PCT.toFloat(),
             )
         }
 
@@ -77,6 +81,7 @@ data class AxBackdropBlurSettingsSpec internal constructor(
                 defaultRadiusPx = defaultRadiusPx,
                 maxRadiusPx = maxRadiusPx,
                 radiusInPercent = false,
+                maxPercent = AxBlurConfig.BASE_BLUR_RADIUS_PCT,
             )
         }
     }
