@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.fragment.app.Fragment
 import com.android.axion.axionparts.ui.DashboardScreen
 import com.android.axion.axionparts.ui.theme.AxionPartsTheme
+import com.android.axion.compose.overscroll.AxSpringOverscroll
 import com.android.axion.compose.scaffold.LocalOnScaffoldTitleChange
 import com.android.axion.compose.scaffold.LocalScaffoldEmbedded
 import com.android.settings.R
@@ -45,26 +46,28 @@ class PersonalizeFragment : Fragment() {
     ): View {
         return ComposeView(requireContext()).apply {
             setContent {
-                AxionPartsTheme {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                    ) {
-                        CompositionLocalProvider(
-                            LocalScaffoldEmbedded provides true,
-                            LocalOnScaffoldTitleChange provides { newTitle ->
-                                if (activity?.title?.toString() != newTitle) {
-                                    activity?.title = newTitle
-                                }
-                            }
+                AxSpringOverscroll {
+                    AxionPartsTheme {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
-                            val interop = rememberNestedScrollInteropConnection()
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .nestedScroll(interop)
+                            CompositionLocalProvider(
+                                LocalScaffoldEmbedded provides true,
+                                LocalOnScaffoldTitleChange provides { newTitle ->
+                                    if (activity?.title?.toString() != newTitle) {
+                                        activity?.title = newTitle
+                                    }
+                                }
                             ) {
-                                DashboardScreen(showTopBar = false)
+                                val interop = rememberNestedScrollInteropConnection()
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .nestedScroll(interop)
+                                ) {
+                                    DashboardScreen(showTopBar = false)
+                                }
                             }
                         }
                     }

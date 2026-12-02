@@ -21,6 +21,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.android.axion.compose.about.AxionAboutScreen
+import com.android.axion.compose.overscroll.AxSpringOverscroll
 import com.android.settings.Settings.MyDeviceInfoActivity
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 
@@ -31,14 +32,16 @@ class AxionAboutActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            SettingsTheme {
-                AxionAboutScreen(
-                    onNavigateBack = { finish() },
-                    onNavigateToDeviceInfo = {
-                        startActivity(Intent(this, MyDeviceInfoActivity::class.java))
-                    },
-                    onEditDeviceName = {}
-                )
+            AxSpringOverscroll {
+                SettingsTheme {
+                    AxionAboutScreen(
+                        onNavigateBack = { finish() },
+                        onNavigateToDeviceInfo = {
+                            startActivity(Intent(this, MyDeviceInfoActivity::class.java))
+                        },
+                        onEditDeviceName = {}
+                    )
+                }
             }
         }
     }

@@ -87,6 +87,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.android.axion.compose.overscroll.AxSpringOverscroll
 import com.android.axion.compose.preferences.ClickablePreference
 import com.android.axion.compose.preferences.PreferenceGroup
 import com.android.axion.compose.theme.AxionTheme
@@ -370,20 +371,22 @@ object SettingsHomepageComposeInterop {
             userNameState = userNameMutableState
             avatarBitmapState = avatarBitmapMutableState
 
-            AxionTheme {
-                SettingsHomepageScreen(
-                    onSearchClick = { onSearchClick.run() },
-                    onAvatarClick = { onAvatarClick.run() },
-                    onPreferenceClick = { onPreferenceClick.accept(it) },
-                    userName = userNameMutableState.value,
-                    avatarBitmap = avatarBitmapMutableState.value,
-                    isCommunalAvailable = isCommunalAvailable,
-                    isSafetyCenterAvailable = isSafetyCenterAvailable,
-                    isEmergencyAvailable = isEmergencyAvailable,
-                    isSupportAvailable = isSupportAvailable,
-                    isWellbeingAvailable = isWellbeingAvailable,
-                    isGoogleAvailable = isGoogleAvailable,
-                )
+            AxSpringOverscroll {
+                AxionTheme {
+                    SettingsHomepageScreen(
+                        onSearchClick = { onSearchClick.run() },
+                        onAvatarClick = { onAvatarClick.run() },
+                        onPreferenceClick = { onPreferenceClick.accept(it) },
+                        userName = userNameMutableState.value,
+                        avatarBitmap = avatarBitmapMutableState.value,
+                        isCommunalAvailable = isCommunalAvailable,
+                        isSafetyCenterAvailable = isSafetyCenterAvailable,
+                        isEmergencyAvailable = isEmergencyAvailable,
+                        isSupportAvailable = isSupportAvailable,
+                        isWellbeingAvailable = isWellbeingAvailable,
+                        isGoogleAvailable = isGoogleAvailable,
+                    )
+                }
             }
         }
     }

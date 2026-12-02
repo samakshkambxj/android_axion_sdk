@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.fragment.app.Fragment
 import com.android.axion.compose.about.AxionAboutScreen
+import com.android.axion.compose.overscroll.AxSpringOverscroll
 import com.android.settings.Settings.MyDeviceInfoActivity
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 
@@ -40,23 +41,25 @@ class AxionAboutFragment : Fragment() {
     ): View {
         return ComposeView(requireContext()).apply {
             setContent {
-                SettingsTheme {
-                    val interop = rememberNestedScrollInteropConnection()
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(interop)
-                    ) {
-                        AxionAboutScreen(
-                            onNavigateBack = {
-                                activity?.onBackPressedDispatcher?.onBackPressed()
-                            },
-                            onNavigateToDeviceInfo = {
-                                startActivity(Intent(requireContext(), MyDeviceInfoActivity::class.java))
-                            },
-                            onEditDeviceName = {},
-                            showTopBar = false,
-                        )
+                AxSpringOverscroll {
+                    SettingsTheme {
+                        val interop = rememberNestedScrollInteropConnection()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .nestedScroll(interop)
+                        ) {
+                            AxionAboutScreen(
+                                onNavigateBack = {
+                                    activity?.onBackPressedDispatcher?.onBackPressed()
+                                },
+                                onNavigateToDeviceInfo = {
+                                    startActivity(Intent(requireContext(), MyDeviceInfoActivity::class.java))
+                                },
+                                onEditDeviceName = {},
+                                showTopBar = false,
+                            )
+                        }
                     }
                 }
             }
