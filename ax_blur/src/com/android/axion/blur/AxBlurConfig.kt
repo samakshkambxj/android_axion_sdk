@@ -45,8 +45,10 @@ object AxBlurConfig {
     const val DEFAULT_LAUNCHER_BLUR_ENABLED = true
     private const val DEFAULT_LAUNCHER_BLUR_ENABLED_INT = 1
     const val MIN_LAUNCHER_BLUR_RADIUS_PCT = 0
-    const val MAX_LAUNCHER_BLUR_RADIUS_PCT = 100
-    const val DEFAULT_LAUNCHER_BLUR_RADIUS_PCT = MAX_LAUNCHER_BLUR_RADIUS_PCT
+
+    /** Highest launcher percent users can pick; 100% is the historical full strength. */
+    const val MAX_LAUNCHER_BLUR_RADIUS_PCT = 200
+    const val DEFAULT_LAUNCHER_BLUR_RADIUS_PCT = 100
 
     @JvmStatic
     fun getScaleRatio(context: Context): Float = context.scaleRatioLocked
@@ -101,7 +103,8 @@ object AxBlurConfig {
         if (!isLauncherBlurEnabled(context)) return 0
         val maxRadius = getMaxBlurRadiusPx(context)
         val pct = getLauncherBlurRadiusPct(context)
-        return (maxRadius * pct / MAX_LAUNCHER_BLUR_RADIUS_PCT.toFloat()).roundToInt()
+        // 100% is the reference strength, so 200% reaches twice the base radius.
+        return (maxRadius * pct / BASE_BLUR_RADIUS_PCT).roundToInt()
     }
 
     private fun getSecureFloat(context: Context, key: String, def: Float): Float = try {
