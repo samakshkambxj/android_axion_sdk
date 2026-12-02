@@ -83,6 +83,13 @@ enum class AxClockType(
         viewId = R.layout.clock_axion_age,
         largeViewId = R.layout.clock_axion_age_large
     ),
+    NOTHING_PILL(
+        clockId = R.string.clock_id_nothing_pill,
+        viewId = R.layout.clock_nothing_pill,
+        largeViewId = R.layout.clock_nothing_pill_large,
+        pickerName = R.string.clock_nothing_pill_name,
+        pickerDescription = R.string.clock_nothing_pill_description
+    ),
     SEGMENTS(
         clockId = R.string.clock_id_segments,
         viewId = R.layout.clock_bitmap_compose,
@@ -133,6 +140,7 @@ enum class AxClockType(
             OLD_QUICKLOOK -> "OldQuickLookClockView"
             CYBERPUNK -> "CyberpunkClockView"
             AXION_AGE -> "AxionAgeClockView"
+            NOTHING_PILL -> "NothingPillClockView"
             OPLUS_CLASSIC -> "OplusClassicClockView"
             OPLUS_BIG -> "OplusBigClockView"
             OPLUS_PLAYFUL -> "OplusGraffitiClockView"

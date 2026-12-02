@@ -50,6 +50,10 @@ object ClockSettingsRepository {
     const val SETTING_OPLUS_BIG_DUAL_TONE = "ax_clock_oplus_big_dual_tone"
     const val SETTING_OPLUS_GRAFFITI_FACE = "ax_clock_oplus_graffiti_face"
     const val SETTING_OPLUS_GRAFFITI_ANGLE = "ax_clock_oplus_graffiti_angle"
+    const val SETTING_NOTHING_ROW_ORDER = "ax_clock_nothing_row_order"
+    const val SETTING_NOTHING_DAY_MONTH_ORDER = "ax_clock_nothing_day_month_order"
+    const val SETTING_NOTHING_WEATHER_ORDER = "ax_clock_nothing_weather_order"
+    const val SETTING_NOTHING_BAR_POSITION = "ax_clock_nothing_bar_position"
 
     const val COLOR_AUTO = "auto"
     const val OPLUS_CLASSIC_FACE_DEFAULT = "default"
@@ -71,6 +75,20 @@ object ClockSettingsRepository {
     const val OPLUS_GRAFFITI_ANGLE_LEFT = "left"
     const val OPLUS_GRAFFITI_ANGLE_CENTER = "center"
     const val OPLUS_GRAFFITI_ANGLE_RIGHT = "right"
+    const val NOTHING_ROW_DATE = "date"
+    const val NOTHING_ROW_TIME = "time"
+    const val NOTHING_ROW_WEATHER = "weather"
+    const val NOTHING_ROW_ORDER_DEFAULT = "date,time,weather"
+    const val NOTHING_DAY_MONTH_ORDER_DAY_FIRST = "day_first"
+    const val NOTHING_DAY_MONTH_ORDER_MONTH_FIRST = "month_first"
+    const val NOTHING_DAY_MONTH_ORDER_DEFAULT = NOTHING_DAY_MONTH_ORDER_DAY_FIRST
+    const val NOTHING_WEATHER_ORDER_ICON_TEXT = "icon_text"
+    const val NOTHING_WEATHER_ORDER_TEXT_ICON = "text_icon"
+    const val NOTHING_WEATHER_ORDER_DEFAULT = NOTHING_WEATHER_ORDER_ICON_TEXT
+    const val NOTHING_BAR_POSITION_TRAILING = "trailing"
+    const val NOTHING_BAR_POSITION_LEADING = "leading"
+    const val NOTHING_BAR_POSITION_HIDDEN = "hidden"
+    const val NOTHING_BAR_POSITION_DEFAULT = NOTHING_BAR_POSITION_TRAILING
 
     const val ALIGNMENT_LEFT = "left"
     const val ALIGNMENT_CENTER = "center"
@@ -102,6 +120,14 @@ object ClockSettingsRepository {
         INFO_DISPLAY_WEATHER,
     )
     val DEFAULT_INFO_DISPLAY_SOURCES = INFO_DISPLAY_SOURCE_PRIORITY.toSet()
+    val NOTHING_ROW_ORDER_OPTIONS = listOf(
+        "date,time,weather",
+        "date,weather,time",
+        "time,date,weather",
+        "time,weather,date",
+        "weather,date,time",
+        "weather,time,date",
+    )
 
     private const val DEFAULT_SIZE_SCALE = 1f
     private const val LARGE_SIZE_SCALE = 1.35f
@@ -146,6 +172,14 @@ object ClockSettingsRepository {
         Settings.Secure.getUriFor(SETTING_OPLUS_GRAFFITI_FACE)
     @JvmField val oplusGraffitiAngleSettingUri: Uri =
         Settings.Secure.getUriFor(SETTING_OPLUS_GRAFFITI_ANGLE)
+    @JvmField val nothingRowOrderUri: Uri =
+        Settings.Secure.getUriFor(SETTING_NOTHING_ROW_ORDER)
+    @JvmField val nothingDayMonthOrderUri: Uri =
+        Settings.Secure.getUriFor(SETTING_NOTHING_DAY_MONTH_ORDER)
+    @JvmField val nothingWeatherOrderUri: Uri =
+        Settings.Secure.getUriFor(SETTING_NOTHING_WEATHER_ORDER)
+    @JvmField val nothingBarPositionUri: Uri =
+        Settings.Secure.getUriFor(SETTING_NOTHING_BAR_POSITION)
 
     private fun layoutSettingUris(baseSetting: String): List<Uri> {
         return DisplayUtils.DisplayLayout.values().map {
@@ -204,6 +238,18 @@ object ClockSettingsRepository {
 
     private val _oplusGraffitiAngle = MutableStateFlow(OPLUS_GRAFFITI_ANGLE_CENTER)
     val oplusGraffitiAngle: StateFlow<String> = _oplusGraffitiAngle.asStateFlow()
+
+    private val _nothingRowOrder = MutableStateFlow(NOTHING_ROW_ORDER_DEFAULT)
+    val nothingRowOrder: StateFlow<String> = _nothingRowOrder.asStateFlow()
+
+    private val _nothingDayMonthOrder = MutableStateFlow(NOTHING_DAY_MONTH_ORDER_DEFAULT)
+    val nothingDayMonthOrder: StateFlow<String> = _nothingDayMonthOrder.asStateFlow()
+
+    private val _nothingWeatherOrder = MutableStateFlow(NOTHING_WEATHER_ORDER_DEFAULT)
+    val nothingWeatherOrder: StateFlow<String> = _nothingWeatherOrder.asStateFlow()
+
+    private val _nothingBarPosition = MutableStateFlow(NOTHING_BAR_POSITION_DEFAULT)
+    val nothingBarPosition: StateFlow<String> = _nothingBarPosition.asStateFlow()
 
     private val _shouldCenterIcons = MutableStateFlow(true)
     val shouldCenterIcons: StateFlow<Boolean> = _shouldCenterIcons.asStateFlow()
@@ -282,6 +328,18 @@ object ClockSettingsRepository {
                 oplusGraffitiAngleSettingUri -> {
                     _oplusGraffitiAngle.value = readOplusGraffitiAngle(cr)
                 }
+                nothingRowOrderUri -> {
+                    _nothingRowOrder.value = readNothingRowOrder(cr)
+                }
+                nothingDayMonthOrderUri -> {
+                    _nothingDayMonthOrder.value = readNothingDayMonthOrder(cr)
+                }
+                nothingWeatherOrderUri -> {
+                    _nothingWeatherOrder.value = readNothingWeatherOrder(cr)
+                }
+                nothingBarPositionUri -> {
+                    _nothingBarPosition.value = readNothingBarPosition(cr)
+                }
             }
             _clockEditGeometryVersion.value++
         }
@@ -324,6 +382,10 @@ object ClockSettingsRepository {
         cr.registerContentObserver(oplusBigDualToneUri, false, observer)
         cr.registerContentObserver(oplusGraffitiFaceSettingUri, false, observer)
         cr.registerContentObserver(oplusGraffitiAngleSettingUri, false, observer)
+        cr.registerContentObserver(nothingRowOrderUri, false, observer)
+        cr.registerContentObserver(nothingDayMonthOrderUri, false, observer)
+        cr.registerContentObserver(nothingWeatherOrderUri, false, observer)
+        cr.registerContentObserver(nothingBarPositionUri, false, observer)
         stableContext.registerComponentCallbacks(componentCallbacks)
 
         readAll(cr)
@@ -344,6 +406,10 @@ object ClockSettingsRepository {
         _oplusBigDualTone.value = readOplusBigDualTone(cr)
         _oplusGraffitiFace.value = readOplusGraffitiFace(cr)
         _oplusGraffitiAngle.value = readOplusGraffitiAngle(cr)
+        _nothingRowOrder.value = readNothingRowOrder(cr)
+        _nothingDayMonthOrder.value = readNothingDayMonthOrder(cr)
+        _nothingWeatherOrder.value = readNothingWeatherOrder(cr)
+        _nothingBarPosition.value = readNothingBarPosition(cr)
         updateClockLayoutAlignment()
         _clockEditGeometryVersion.value++
     }
@@ -635,6 +701,38 @@ object ClockSettingsRepository {
             OPLUS_GRAFFITI_ANGLE_LEFT -> OPLUS_GRAFFITI_ANGLE_LEFT
             OPLUS_GRAFFITI_ANGLE_RIGHT -> OPLUS_GRAFFITI_ANGLE_RIGHT
             else -> OPLUS_GRAFFITI_ANGLE_CENTER
+        }
+    }
+
+    private fun readNothingRowOrder(cr: ContentResolver): String {
+        val value = Settings.Secure.getString(cr, SETTING_NOTHING_ROW_ORDER)
+            ?.split(',')
+            ?.joinToString(",") { it.trim() }
+        return value?.takeIf { it in NOTHING_ROW_ORDER_OPTIONS } ?: NOTHING_ROW_ORDER_DEFAULT
+    }
+
+    private fun readNothingDayMonthOrder(cr: ContentResolver): String {
+        return when (Settings.Secure.getString(cr, SETTING_NOTHING_DAY_MONTH_ORDER)) {
+            NOTHING_DAY_MONTH_ORDER_MONTH_FIRST -> NOTHING_DAY_MONTH_ORDER_MONTH_FIRST
+            NOTHING_DAY_MONTH_ORDER_DAY_FIRST -> NOTHING_DAY_MONTH_ORDER_DAY_FIRST
+            else -> NOTHING_DAY_MONTH_ORDER_DEFAULT
+        }
+    }
+
+    private fun readNothingWeatherOrder(cr: ContentResolver): String {
+        return when (Settings.Secure.getString(cr, SETTING_NOTHING_WEATHER_ORDER)) {
+            NOTHING_WEATHER_ORDER_TEXT_ICON -> NOTHING_WEATHER_ORDER_TEXT_ICON
+            NOTHING_WEATHER_ORDER_ICON_TEXT -> NOTHING_WEATHER_ORDER_ICON_TEXT
+            else -> NOTHING_WEATHER_ORDER_DEFAULT
+        }
+    }
+
+    private fun readNothingBarPosition(cr: ContentResolver): String {
+        return when (Settings.Secure.getString(cr, SETTING_NOTHING_BAR_POSITION)) {
+            NOTHING_BAR_POSITION_LEADING -> NOTHING_BAR_POSITION_LEADING
+            NOTHING_BAR_POSITION_HIDDEN -> NOTHING_BAR_POSITION_HIDDEN
+            NOTHING_BAR_POSITION_TRAILING -> NOTHING_BAR_POSITION_TRAILING
+            else -> NOTHING_BAR_POSITION_DEFAULT
         }
     }
 

@@ -51,6 +51,7 @@ sealed interface DateDisplay {
         override val icon: Bitmap?,
         override val tintIcon: Boolean,
         override val tapAction: PendingIntent? = null,
+        val condition: String = "",
     ) : DateDisplay {
         override val text: String get() = date
     }

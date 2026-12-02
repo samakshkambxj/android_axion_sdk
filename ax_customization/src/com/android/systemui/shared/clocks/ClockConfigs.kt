@@ -113,6 +113,16 @@ object ClockConfigs {
             Align.CENTER,
             visible = false,
         ),
+        "NothingPillClockView" to ClockStyleConfig(
+            Position.ABOVE,
+            Align.CENTER,
+            visible = false,
+        ),
+        "NothingPillClockView_large" to ClockStyleConfig(
+            Position.BELOW,
+            Align.CENTER,
+            visible = false,
+        ),
         "OplusClassicClockView" to ClockStyleConfig(
             Position.ABOVE,
             Align.CENTER,

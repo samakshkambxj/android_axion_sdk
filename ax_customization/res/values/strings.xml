@@ -34,6 +34,7 @@
     <string name="clock_id_space_age">SPACE_AGE</string>
     <string name="clock_id_cyberpunk">CYBERPUNK</string>
     <string name="clock_id_axion_age">AXION_AGE</string>
+    <string name="clock_id_nothing_pill">NOTHING_PILL</string>
     <string name="clock_id_segments">SEGMENTS</string>
     <string name="clock_id_gooey">GOOEY</string>
     <string name="clock_id_oplus_classic">OPLUS_CLASSIC</string>
@@ -68,6 +69,8 @@
     <string name="clock_oplus_big_description">OPlus Big lock screen clock</string>
     <string name="clock_oplus_playful_name">Playful</string>
     <string name="clock_oplus_playful_description">OPlus Playful lock screen clock</string>
+    <string name="clock_nothing_pill_name">Nothing Pill</string>
+    <string name="clock_nothing_pill_description">Nothing Pill lock screen clock</string>
     <string name="clock_none_name">None</string>
     <string name="clock_none_description">No lock screen clock</string>
     <string name="clock_image_placeholder">?</string>

@@ -101,6 +101,7 @@ class AxClockProvider(
             AxClockType.POLYLINE,
             AxClockType.CYBERPUNK,
             AxClockType.AXION_AGE,
+            AxClockType.NOTHING_PILL,
             AxClockType.SEGMENTS,
             AxClockType.GOOEY,
             AxClockType.OPLUS_CLASSIC,

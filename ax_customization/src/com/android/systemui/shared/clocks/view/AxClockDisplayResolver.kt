@@ -116,6 +116,7 @@ internal fun AxClockView.resolveDisplay(
                 WeatherUtils.resolveWeatherBitmap(context, weather, iconSize),
                 weather.tintIcon,
                 weather.tapAction,
+                weather.condition,
             )
         } else {
             null
