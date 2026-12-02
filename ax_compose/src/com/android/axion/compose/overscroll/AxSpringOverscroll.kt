@@ -38,7 +38,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -61,7 +60,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sign
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -164,9 +162,8 @@ object AxOverscrollPreferences {
 fun AxSpringOverscroll(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val physics = AxOverscrollPreferences.get(context)
-    val scope = rememberCoroutineScope()
-    val factory = remember(context, physics, scope) {
-        if (physics.enabled) AxSpringOverscrollFactory(context, physics, scope) else null
+    val factory = remember(context, physics) {
+        if (physics.enabled) AxSpringOverscrollFactory(context, physics) else null
     }
     CompositionLocalProvider(LocalOverscrollFactory provides factory, content = content)
 }
@@ -176,19 +173,17 @@ fun ComposeView.setAxSpringContent(content: @Composable () -> Unit) {
     setContent { AxSpringOverscroll(content) }
 }
 
-private class AxSpringOverscrollFactory(
-    private val context: Context,
-    private val physics: AxOverscrollPhysics,
-    private val scope: CoroutineScope,
+private data class AxSpringOverscrollFactory(
+    val context: Context,
+    val physics: AxOverscrollPhysics,
 ) : OverscrollFactory {
     override fun createOverscrollEffect(): OverscrollEffect =
-        AxSpringOverscrollEffect(context, physics, scope)
+        AxSpringOverscrollEffect(context, physics)
 }
 
 private class AxSpringOverscrollEffect(
     private val context: Context,
     private val physics: AxOverscrollPhysics,
-    private val scope: CoroutineScope,
 ) : OverscrollEffect {
     private var animation by mutableStateOf(AnimationState(0f))
     private var flingJob: Job? = null
@@ -256,7 +251,7 @@ private class AxSpringOverscrollEffect(
         if (!returnHeld) return
         returnHeld = false
         if (!returning) return
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        node.node.coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             val job = coroutineContext.job
             flingJob = job
             try {
