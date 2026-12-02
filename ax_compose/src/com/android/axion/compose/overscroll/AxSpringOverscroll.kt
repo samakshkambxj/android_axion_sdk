@@ -24,6 +24,8 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.View
 import android.widget.EdgeEffect
 import androidx.compose.animation.core.AnimationConstants
 import androidx.compose.animation.core.AnimationState
@@ -53,6 +55,7 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
@@ -160,10 +163,10 @@ object AxOverscrollPreferences {
  */
 @Composable
 fun AxSpringOverscroll(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val physics = AxOverscrollPreferences.get(context)
-    val factory = remember(context, physics) {
-        if (physics.enabled) AxSpringOverscrollFactory(context, physics) else null
+    val view = LocalView.current
+    val physics = AxOverscrollPreferences.get(view.context)
+    val factory = remember(view, physics) {
+        if (physics.enabled) AxSpringOverscrollFactory(view, physics) else null
     }
     CompositionLocalProvider(LocalOverscrollFactory provides factory, content = content)
 }
@@ -174,15 +177,14 @@ fun ComposeView.setAxSpringContent(content: @Composable () -> Unit) {
 }
 
 private data class AxSpringOverscrollFactory(
-    val context: Context,
+    val view: View,
     val physics: AxOverscrollPhysics,
 ) : OverscrollFactory {
-    override fun createOverscrollEffect(): OverscrollEffect =
-        AxSpringOverscrollEffect(context, physics)
+    override fun createOverscrollEffect(): OverscrollEffect = AxSpringOverscrollEffect(view, physics)
 }
 
 private class AxSpringOverscrollEffect(
-    private val context: Context,
+    private val view: View,
     private val physics: AxOverscrollPhysics,
 ) : OverscrollEffect {
     private var animation by mutableStateOf(AnimationState(0f))
@@ -368,7 +370,7 @@ private class AxSpringOverscrollEffect(
                 (abs(edgeVelocity) > 1f ||
                     (abs(offset) > ScrollEpsilon && offset * velocity.axis() >= 0f))
             ) {
-                performEdgeHaptics(context, edgeVelocity)
+                performEdgeHaptics(view, edgeVelocity)
             }
             animateReturn(
                 physics.springVelocity(edgeVelocity, extent, offset),
@@ -381,8 +383,9 @@ private class AxSpringOverscrollEffect(
 }
 
 /** Mirrors `com.android.settings.widget.ScrollEdgeHaptics`. */
-private fun performEdgeHaptics(context: Context, velocity: Float) {
-    val edge = EdgeEffect(context)
+private fun performEdgeHaptics(view: View, velocity: Float) {
+    val edge = EdgeEffect(view.context)
     edge.onAbsorb(max(1, abs(velocity).roundToInt()))
     edge.finish()
+    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
 }
