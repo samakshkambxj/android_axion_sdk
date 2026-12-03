@@ -104,6 +104,7 @@ import com.android.systemui.qs.ax.shared.model.AxQsPanelMode
 import com.android.systemui.qs.ax.shared.model.AxQsSpan
 import com.android.systemui.qs.ax.shared.model.AxQsTokens
 import com.android.systemui.qs.ax.shared.model.LocalAxQsLayout
+import com.android.systemui.qs.ax.shared.model.LunarisQsNotificationMediaStyle
 import com.android.systemui.qs.ax.ui.edit.AxAvailableControls
 import com.android.systemui.qs.ax.ui.edit.AxQsDragAutoScroll
 import com.android.systemui.qs.ax.ui.edit.axQsDropTarget
@@ -111,7 +112,7 @@ import com.android.systemui.qs.ax.ui.header.AxQsEditHeader
 import com.android.systemui.qs.ax.ui.header.AxQuickSettingsLayoutDefaults
 import com.android.systemui.qs.ax.ui.header.LocalAxQsModularSidePadding
 import com.android.systemui.qs.ax.ui.media.AxMediaPanel
-import com.android.systemui.qs.ax.ui.media.nonQsGridMediaHeight
+import com.android.systemui.qs.ax.ui.media.notificationMediaHeight
 import com.android.systemui.qs.ax.ui.panels.AxQsDateHeader
 import com.android.systemui.qs.ax.ui.panels.AxQsElements
 import com.android.systemui.qs.ax.ui.panels.AxQsExpansionMode
@@ -479,9 +480,13 @@ internal fun ContentScope.AxOneGrid(
                     0.dp
                 }
 
+            val notificationMediaStyle by
+                mediaViewModel.notificationMediaStyle.collectAsStateWithLifecycle()
+            val separateMediaHeight = notificationMediaHeight(notificationMediaStyle)
             val separateMediaVisible =
                 separateMode &&
                     !isDirectQs &&
+                    notificationMediaStyle != LunarisQsNotificationMediaStyle.NONE &&
                     mediaViewModel.hasVisibleSessions(AxMediaSurface.SEPARATE_QQS)
             val qqsHeightPx =
                 if (!splitShade) {
@@ -491,7 +496,7 @@ internal fun ContentScope.AxOneGrid(
                                 (headerTopPadding +
                                         48.dp +
                                         spacing +
-                                        nonQsGridMediaHeight +
+                                        separateMediaHeight +
                                         spacing)
                                     .roundToPx()
                             } else {
@@ -532,6 +537,7 @@ internal fun ContentScope.AxOneGrid(
                     val showSeparateMedia =
                         separateMode &&
                             !isDirectQs &&
+                            notificationMediaStyle != LunarisQsNotificationMediaStyle.NONE &&
                             mediaViewModel.hasVisibleSessions(AxMediaSurface.SEPARATE_QQS)
                     val isSeparateMediaVisible by remember(showSeparateMedia) {
                         derivedStateOf {
@@ -861,7 +867,7 @@ internal fun ContentScope.AxOneGrid(
                                     ) {
                                         Box(
                                             Modifier.fillMaxWidth()
-                                                .height(nonQsGridMediaHeight),
+                                                .height(separateMediaHeight),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             AxMediaPanel(

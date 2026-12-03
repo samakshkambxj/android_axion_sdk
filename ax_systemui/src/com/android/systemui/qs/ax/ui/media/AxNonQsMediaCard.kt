@@ -34,13 +34,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Expandable as ExpandableContainer
 import com.android.compose.animation.rememberExpandableController
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.media.remedia.shared.model.LockscreenMediaStyle
 import com.android.systemui.qs.ax.res.R
 import com.android.systemui.qs.ax.shared.model.AxMediaSurface
 import com.android.systemui.qs.ax.shared.model.AxQsSpan
+import com.android.systemui.qs.ax.shared.model.LunarisQsNotificationMediaStyle
 import com.android.systemui.qs.ax.ui.viewmodel.AxMediaViewModel
 import com.android.systemui.res.R as SysuiR
 
@@ -56,12 +60,44 @@ internal fun AxNonQsMediaCard(
     hasMultipleSessions: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val lockscreenStyle by viewModel.lockscreenStyle.collectAsStateWithLifecycle()
+    if (
+        surface == AxMediaSurface.LOCKSCREEN &&
+            lockscreenStyle != LockscreenMediaStyle.AXION &&
+            session != null
+    ) {
+        LockscreenMediaCard(
+            session = session,
+            viewModel = viewModel,
+            style = lockscreenStyle,
+            interactive = interactive,
+            hasMultipleSessions = hasMultipleSessions,
+            modifier = modifier,
+        )
+        return
+    }
+
+    val notificationMediaStyle by viewModel.notificationMediaStyle.collectAsStateWithLifecycle()
     val shape = AxMediaTokens.MediaCardShape
     val isGutsAllowed = allowGuts && surface.dismissible
     val gutsVisible = isGutsAllowed && session?.let(viewModel::isGutsVisible) == true
     val artwork = session?.background?.takeIf { span.columns > 1 }
-    val hasMediaArt = artwork != null
+    val hasMediaArt =
+        artwork != null &&
+            (surface != AxMediaSurface.SEPARATE_QQS ||
+                notificationMediaStyle != LunarisQsNotificationMediaStyle.ALBUM_COVER)
+    val oneUi =
+        surface == AxMediaSurface.SEPARATE_QQS &&
+            notificationMediaStyle == LunarisQsNotificationMediaStyle.ONE_UI
     val theme = rememberAxNonQsMediaTheme(session = session, hasMediaArt = hasMediaArt)
+    val contentColors =
+        if (oneUi) {
+            val background =
+                lerp(session?.colorScheme?.background ?: Color(0xFF30242C), Color.Black, 0.8f)
+            theme.colors.copy(background = background, foreground = Color.White)
+        } else {
+            theme.colors
+        }
     val clickLabel =
         if (session != null) {
             stringResource(
@@ -84,7 +120,12 @@ internal fun AxNonQsMediaCard(
             label = "AxNonQsMediaCardPressScale"
         )
     val containerColor =
-        if (hasMediaArt && !gutsVisible) Color.Transparent else theme.containerBackground
+        when {
+            gutsVisible -> theme.containerBackground
+            oneUi -> contentColors.background
+            hasMediaArt -> Color.Transparent
+            else -> theme.containerBackground
+        }
 
     ExpandableContainer(
         controller = rememberExpandableController(color = { containerColor }, shape = shape),
@@ -144,7 +185,7 @@ internal fun AxNonQsMediaCard(
                     MediaGuts(
                         session = session,
                         viewModel = viewModel,
-                        colors = theme.colors,
+                        colors = contentColors,
                         compact = span.columns == 1,
                         surface = surface
                     )
@@ -155,17 +196,36 @@ internal fun AxNonQsMediaCard(
                             MediaArtwork(
                                 artwork = artwork,
                                 songKey = songKey,
-                                overlayColor = Color.Black
+                                overlayColor = if (oneUi) contentColors.background else Color.Black
                             )
                         }
-                        ExpandedMediaContent(
-                            session = session,
-                            viewModel = viewModel,
-                            span = span,
-                            colors = theme.colors,
-                            interactive = interactive,
-                            hasMultipleSessions = hasMultipleSessions
-                        )
+                        when {
+                            surface == AxMediaSurface.SEPARATE_QQS &&
+                                notificationMediaStyle == LunarisQsNotificationMediaStyle.ALBUM_COVER ->
+                                LunarisWideMediaPlayer(
+                                    session = session,
+                                    viewModel = viewModel,
+                                    interactive = interactive,
+                                    hasMultipleSessions = hasMultipleSessions,
+                                )
+                            oneUi ->
+                                NotificationMediaContent(
+                                    session = session,
+                                    viewModel = viewModel,
+                                    colors = contentColors,
+                                    interactive = interactive,
+                                    hasMultipleSessions = hasMultipleSessions,
+                                )
+                            else ->
+                                ExpandedMediaContent(
+                                    session = session,
+                                    viewModel = viewModel,
+                                    span = span,
+                                    colors = contentColors,
+                                    interactive = interactive,
+                                    hasMultipleSessions = hasMultipleSessions
+                                )
+                        }
                     }
                 }
             }

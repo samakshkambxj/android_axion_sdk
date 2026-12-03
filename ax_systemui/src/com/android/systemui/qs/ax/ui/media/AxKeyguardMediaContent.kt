@@ -24,14 +24,23 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.app.animation.Interpolators
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.media.remedia.shared.model.LockscreenMediaStyle
+import com.android.systemui.media.remedia.ui.compose.Media
+import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
+import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
+import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.qs.ax.shared.model.AxMediaSurface
 import com.android.systemui.qs.ax.shared.model.AxQsSpan
@@ -79,20 +88,47 @@ constructor(
     fun setContent(composeView: ComposeView) {
         composeView.setContent {
             QuickSettingsTheme {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(nonQsGridMediaHeight),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AxMediaPanel(
-                        viewModel = viewModel,
-                        span = AxQsSpan(4, 2),
-                        mediaViewModelFactory = mediaViewModelFactory,
-                        modifier = Modifier.fillMaxWidth(),
-                        allowGuts = true,
-                        surface = AxMediaSurface.LOCKSCREEN
-                    )
+                val showOnLockscreen by viewModel.showOnLockscreen.collectAsStateWithLifecycle()
+                val style by viewModel.lockscreenStyle.collectAsStateWithLifecycle()
+                if (showOnLockscreen) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        if (style == LockscreenMediaStyle.DEFAULT) {
+                            val behavior =
+                                remember {
+                                    MediaUiBehavior(
+                                        isCarouselDismissible = false,
+                                        isCarouselScrollingEnabled = true,
+                                        carouselVisibility = MediaCarouselVisibility.WhenNotEmpty,
+                                        isCarouselScrollFalseTouch = null,
+                                    )
+                                }
+                            Media(
+                                viewModelFactory = mediaViewModelFactory,
+                                presentationStyle = MediaPresentationStyle.Default,
+                                behavior = behavior,
+                                onDismissed = {
+                                    viewModel.dismissBySwipe(AxMediaSurface.LOCKSCREEN)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else {
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .height(lockscreenMediaHeight(style, maxWidth)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AxMediaPanel(
+                                    viewModel = viewModel,
+                                    span = AxQsSpan(4, 2),
+                                    mediaViewModelFactory = mediaViewModelFactory,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    allowGuts = true,
+                                    surface = AxMediaSurface.LOCKSCREEN,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

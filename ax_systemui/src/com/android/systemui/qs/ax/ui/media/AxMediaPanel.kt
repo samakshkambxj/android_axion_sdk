@@ -17,9 +17,8 @@
 package com.android.systemui.qs.ax.ui.media
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +41,9 @@ import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.qs.ax.shared.model.AxMediaSurface
 import com.android.systemui.qs.ax.shared.model.AxQsSpan
 import com.android.systemui.qs.ax.ui.viewmodel.AxMediaViewModel
+import com.android.systemui.qs.ax.shared.model.LunarisQsNotificationMediaStyle
+import com.android.systemui.qs.ax.shared.model.LunarisQsMediaStyle
+import com.android.systemui.media.remedia.shared.model.LockscreenMediaStyle
 
 @Composable
 fun AxMediaPanel(
@@ -56,6 +58,16 @@ fun AxMediaPanel(
 ) {
     val showOnLockscreen by viewModel.showOnLockscreen.collectAsStateWithLifecycle()
     if (surface == AxMediaSurface.LOCKSCREEN && !showOnLockscreen) return
+    val notificationMediaStyle by viewModel.notificationMediaStyle.collectAsStateWithLifecycle()
+    val lockscreenStyle by viewModel.lockscreenStyle.collectAsStateWithLifecycle()
+    val mediaStyle by viewModel.mediaStyle.collectAsStateWithLifecycle()
+    val mediaWideStyle by viewModel.mediaWideStyle.collectAsStateWithLifecycle()
+    if (
+        surface == AxMediaSurface.SEPARATE_QQS &&
+            notificationMediaStyle == LunarisQsNotificationMediaStyle.NONE
+    ) {
+        return
+    }
 
     val sessions = viewModel.visibleSessions(surface)
     val currentSession = viewModel.currentSession(surface)
@@ -73,7 +85,7 @@ fun AxMediaPanel(
                     if (surface == AxMediaSurface.CONTROL) {
                         modifier
                     } else {
-                        modifier.fillMaxWidth().height(nonQsGridMediaHeight)
+                        modifier.fillMaxSize()
                     }
                 key(currentSession?.key ?: "placeholder") {
                     if (surface == AxMediaSurface.CONTROL) {
@@ -101,7 +113,33 @@ fun AxMediaPanel(
                     }
                 }
             } else {
-                val shape = AxMediaTokens.MediaCardShape
+                val oneUiControl =
+                    surface == AxMediaSurface.CONTROL &&
+                        ((span.columns == 2 && span.rows == 2 &&
+                            mediaStyle == LunarisQsMediaStyle.ONE_UI) ||
+                            (span.columns >= 3 && span.rows == 2 &&
+                                mediaWideStyle == LunarisQsMediaStyle.ONE_UI))
+                val shape =
+                    when (surface) {
+                        AxMediaSurface.LOCKSCREEN ->
+                            RoundedCornerShape(lockscreenMediaCornerRadius(lockscreenStyle))
+                        AxMediaSurface.SEPARATE_QQS ->
+                            if (notificationMediaStyle == LunarisQsNotificationMediaStyle.ONE_UI) {
+                                RoundedCornerShape(
+                                    lockscreenMediaCornerRadius(LockscreenMediaStyle.ONE_UI)
+                                )
+                            } else {
+                                AxMediaTokens.MediaCardShape
+                            }
+                        else ->
+                            if (oneUiControl) {
+                                RoundedCornerShape(
+                                    lockscreenMediaCornerRadius(LockscreenMediaStyle.ONE_UI)
+                                )
+                            } else {
+                                AxMediaTokens.MediaCardShape
+                            }
+                    }
                 val gesturesEnabled = !viewModel.hasVisibleGuts()
                 val isQsGrid = surface == AxMediaSurface.CONTROL
                 val carouselScrollingEnabled =
@@ -141,9 +179,7 @@ fun AxMediaPanel(
                                 )
                         }
                         else -> {
-                            modifier
-                                .fillMaxWidth()
-                                .height(nonQsGridMediaHeight)
+                            modifier.fillMaxSize()
                         }
                     }
                 val context = LocalContext.current

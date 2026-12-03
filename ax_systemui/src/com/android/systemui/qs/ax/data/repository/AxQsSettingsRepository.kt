@@ -30,6 +30,8 @@ import com.android.systemui.qs.ax.shared.model.AxQsPanelMode
 import com.android.systemui.qs.ax.shared.model.AxQsSpan
 import com.android.systemui.qs.ax.shared.model.AxQsVerticalSliderKey
 import com.android.systemui.qs.ax.shared.model.AxQsVerticalSliderStyle
+import com.android.systemui.qs.ax.shared.model.LunarisQsMediaStyle
+import com.android.systemui.qs.ax.shared.model.LunarisQsNotificationMediaStyle
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
@@ -110,6 +112,28 @@ constructor(
             .distinctUntilChanged()
             .stateIn(applicationScope, SharingStarted.Eagerly, AxQsPanelMode.TOGETHER)
     val quickPanelOnLeft: StateFlow<Boolean> = boolSetting(QUICK_PANEL_ON_LEFT, false)
+    val mediaStyle: StateFlow<LunarisQsMediaStyle> =
+        intSetting(MEDIA_STYLE, LunarisQsMediaStyle.AXION.settingValue)
+            .map(LunarisQsMediaStyle::fromSetting)
+            .distinctUntilChanged()
+            .stateIn(applicationScope, SharingStarted.Eagerly, LunarisQsMediaStyle.AXION)
+    val mediaWideStyle: StateFlow<LunarisQsMediaStyle> =
+        intSetting(MEDIA_WIDE_STYLE, LunarisQsMediaStyle.AXION.settingValue)
+            .map(LunarisQsMediaStyle::fromSetting)
+            .distinctUntilChanged()
+            .stateIn(applicationScope, SharingStarted.Eagerly, LunarisQsMediaStyle.AXION)
+    val notificationMediaStyle: StateFlow<LunarisQsNotificationMediaStyle> =
+        intSetting(
+                SHOW_NOTIFICATION_MEDIA,
+                LunarisQsNotificationMediaStyle.AXION.settingValue,
+            )
+            .map(LunarisQsNotificationMediaStyle::fromSetting)
+            .distinctUntilChanged()
+            .stateIn(
+                applicationScope,
+                SharingStarted.Eagerly,
+                LunarisQsNotificationMediaStyle.AXION,
+            )
     val qqsMaxRows: StateFlow<Int> =
         intSetting(QQS_MAX_ROWS_KEY, DEFAULT_QQS_MAX_ROWS)
             .map { it.coerceIn(MIN_QQS_MAX_ROWS, MAX_QQS_MAX_ROWS) }
@@ -489,6 +513,9 @@ constructor(
 
     private companion object {
         const val QS_DATA = "ax_qs_data"
+        const val SHOW_NOTIFICATION_MEDIA = "ax_qs_show_notification_media"
+        const val MEDIA_STYLE = "ax_qs_media_style"
+        const val MEDIA_WIDE_STYLE = "ax_qs_media_wide_style"
 
         const val PANEL_MODE = "ax_qs_panel_mode"
         const val QUICK_PANEL_ON_LEFT = "ax_qs_quick_panel_on_left"

@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,13 +15,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Expandable as ExpandableContainer
 import com.android.compose.animation.rememberExpandableController
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.qs.ax.res.R
 import com.android.systemui.qs.ax.shared.model.AxQsSpan
+import com.android.systemui.qs.ax.shared.model.LunarisQsMediaStyle
 import com.android.systemui.qs.ax.ui.viewmodel.AxMediaViewModel
 import com.android.systemui.res.R as SysuiR
 
@@ -34,9 +40,34 @@ internal fun AxQsGridMediaCard(
     hasMultipleSessions: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val shape = AxMediaTokens.MediaCardShape
     val artwork = session?.background?.takeIf { span.columns > 1 }
     val theme = rememberAxQsGridMediaTheme(session = session)
+    val mediaStyle by viewModel.mediaStyle.collectAsStateWithLifecycle()
+    val mediaWideStyle by viewModel.mediaWideStyle.collectAsStateWithLifecycle()
+    val isWide = span.columns >= 3 && span.rows == 2
+    val selectedStyle =
+        when {
+            span.columns == 2 && span.rows == 2 -> mediaStyle
+            isWide -> mediaWideStyle
+            else -> LunarisQsMediaStyle.AXION
+        }
+    val shape =
+        if (selectedStyle == LunarisQsMediaStyle.ONE_UI) RoundedCornerShape(36.dp)
+        else AxMediaTokens.MediaCardShape
+    val oneUi = selectedStyle == LunarisQsMediaStyle.ONE_UI
+    val darkArtwork = oneUi || (isWide && selectedStyle == LunarisQsMediaStyle.ARTWORK)
+    val containerBackground =
+        when {
+            oneUi -> lerp(session?.colorScheme?.background ?: Color(0xFF30242C), Color.Black, 0.8f)
+            darkArtwork -> session?.colorScheme?.background ?: theme.overlayColor
+            else -> theme.containerBackground
+        }
+    val contentColors =
+        if (darkArtwork) {
+            theme.colors.copy(foreground = Color.White, background = containerBackground)
+        } else {
+            theme.colors
+        }
     val clickLabel =
         if (session != null) {
             stringResource(
@@ -62,7 +93,7 @@ internal fun AxQsGridMediaCard(
     val blurEnabled = true
 
     ExpandableContainer(
-        controller = rememberExpandableController(color = { theme.containerBackground }, shape = shape),
+        controller = rememberExpandableController(color = { containerBackground }, shape = shape),
         modifier =
             modifier
                 .graphicsLayer {
@@ -98,7 +129,7 @@ internal fun AxQsGridMediaCard(
                 AxMediaExpandedPopup(
                     session = session,
                     viewModel = viewModel,
-                    colors = theme.colors,
+                    colors = contentColors,
                     songKey = session.let { "${it.key}:${it.appName}:${it.title}:${it.subtitle}" },
                     blurEnabled = blurEnabled,
                     onDismiss = { showPopup = false }
@@ -111,39 +142,102 @@ internal fun AxQsGridMediaCard(
                     }
                 val songKey =
                     session?.let { "${it.key}:${it.appName}:${it.title}:${it.subtitle}" }.orEmpty()
-                when (gridConfig.variant) {
-                    AxQsMediaLayoutVariant.AxStudio4x2 ->
-                        AxStudio4x2MediaContent(
-                            session = session,
-                            viewModel = viewModel,
-                            colors = theme.colors,
-                            artwork = artwork,
-                            songKey = songKey,
-                            interactive = interactive,
-                            hasMultipleSessions = hasMultipleSessions
-                        )
-                    AxQsMediaLayoutVariant.AxSquare2x2 ->
-                        AxSquare2x2MediaContent(
-                            session = session,
-                            viewModel = viewModel,
-                            colors = theme.colors,
-                            artwork = artwork,
-                            songKey = songKey,
-                            interactive = interactive,
-                            hasMultipleSessions = hasMultipleSessions
-                        )
-                    AxQsMediaLayoutVariant.AxCompact,
-                    AxQsMediaLayoutVariant.AxHalfRow2x1 ->
-                        AxOneRowMediaContent(
-                            session = session,
-                            viewModel = viewModel,
-                            colors = theme.colors,
-                            artwork = artwork,
-                            songKey = songKey,
-                            config = gridConfig,
-                            interactive = interactive,
-                            hasMultipleSessions = hasMultipleSessions
-                        )
+                if (darkArtwork && session != null && artwork != null) {
+                    MediaArtwork(
+                        artwork = artwork,
+                        songKey = songKey,
+                        overlayColor = containerBackground,
+                    )
+                }
+                when (selectedStyle) {
+                    LunarisQsMediaStyle.ARTWORK ->
+                        if (isWide) {
+                            ExpandedMediaContent(
+                                session = session,
+                                viewModel = viewModel,
+                                span = span,
+                                colors = contentColors,
+                                interactive = interactive,
+                                hasMultipleSessions = hasMultipleSessions,
+                            )
+                        } else {
+                            LunarisBoxMediaPlayer(
+                                session = session,
+                                viewModel = viewModel,
+                                interactive = interactive,
+                                hasMultipleSessions = hasMultipleSessions,
+                            )
+                        }
+                    LunarisQsMediaStyle.ALBUM_COVER ->
+                        if (isWide) {
+                            LunarisWideMediaPlayer(
+                                session = session,
+                                viewModel = viewModel,
+                                interactive = interactive,
+                                hasMultipleSessions = hasMultipleSessions,
+                            )
+                        } else {
+                            LunarisAlbumCoverMediaPlayer(
+                                session = session,
+                                viewModel = viewModel,
+                                interactive = interactive,
+                                hasMultipleSessions = hasMultipleSessions,
+                            )
+                        }
+                    LunarisQsMediaStyle.ONE_UI ->
+                        if (isWide) {
+                            NotificationMediaContent(
+                                session = session,
+                                viewModel = viewModel,
+                                colors = contentColors,
+                                interactive = interactive,
+                                hasMultipleSessions = hasMultipleSessions,
+                                fitToTile = true,
+                            )
+                        } else {
+                            LunarisOneUiMediaPlayer(
+                                session = session,
+                                viewModel = viewModel,
+                                colors = contentColors,
+                                interactive = interactive,
+                                hasMultipleSessions = hasMultipleSessions,
+                            )
+                        }
+                    LunarisQsMediaStyle.AXION ->
+                        when (gridConfig.variant) {
+                            AxQsMediaLayoutVariant.AxStudio4x2 ->
+                                AxStudio4x2MediaContent(
+                                    session = session,
+                                    viewModel = viewModel,
+                                    colors = theme.colors,
+                                    artwork = artwork,
+                                    songKey = songKey,
+                                    interactive = interactive,
+                                    hasMultipleSessions = hasMultipleSessions
+                                )
+                            AxQsMediaLayoutVariant.AxSquare2x2 ->
+                                AxSquare2x2MediaContent(
+                                    session = session,
+                                    viewModel = viewModel,
+                                    colors = theme.colors,
+                                    artwork = artwork,
+                                    songKey = songKey,
+                                    interactive = interactive,
+                                    hasMultipleSessions = hasMultipleSessions
+                                )
+                            AxQsMediaLayoutVariant.AxCompact,
+                            AxQsMediaLayoutVariant.AxHalfRow2x1 ->
+                                AxOneRowMediaContent(
+                                    session = session,
+                                    viewModel = viewModel,
+                                    colors = theme.colors,
+                                    artwork = artwork,
+                                    songKey = songKey,
+                                    config = gridConfig,
+                                    interactive = interactive,
+                                    hasMultipleSessions = hasMultipleSessions
+                                )
+                        }
                 }
             }
         }

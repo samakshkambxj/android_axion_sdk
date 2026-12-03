@@ -30,11 +30,13 @@ import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarou
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.media.remedia.domain.model.MediaActionModel
 import com.android.systemui.media.remedia.domain.model.MediaOutputDeviceModel
+import com.android.systemui.media.remedia.data.repository.LockscreenMediaSettingsRepository
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaFalsingSystem
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.qs.ax.data.repository.AxMediaHistoryRepository
+import com.android.systemui.qs.ax.data.repository.AxQsSettingsRepository
 import com.android.systemui.qs.ax.domain.interactor.AxMediaInteractor
 import com.android.systemui.qs.ax.shared.model.AxMediaDismissToken
 import com.android.systemui.qs.ax.shared.model.AxMediaSessionModel
@@ -56,6 +58,8 @@ constructor(
     private val falsingSystem: MediaFalsingSystem,
     private val mediaCarouselInteractor: MediaCarouselInteractor,
     private val mediaHistoryRepository: AxMediaHistoryRepository,
+    mediaSettingsRepository: LockscreenMediaSettingsRepository,
+    qsSettingsRepository: AxQsSettingsRepository,
     private val activityStarter: ActivityStarter,
     private val axMediaInteractor: AxMediaInteractor,
     private val shadeInteractor: ShadeInteractor,
@@ -63,6 +67,10 @@ constructor(
     @Main private val mainDispatcher: CoroutineDispatcher
 ) {
     val isShadeInteracting: StateFlow<Boolean> = shadeInteractor.isUserInteracting
+    val lockscreenStyle = mediaSettingsRepository.style
+    val mediaStyle = qsSettingsRepository.mediaStyle
+    val mediaWideStyle = qsSettingsRepository.mediaWideStyle
+    val notificationMediaStyle = qsSettingsRepository.notificationMediaStyle
     private val scrubbingSessionKey = mutableStateOf<Any?>(null)
     private val gutsSessionKey = mutableStateOf<Any?>(null)
     private val scrubProgress = mutableFloatStateOf(0f)
