@@ -16,10 +16,16 @@
 
 package com.android.systemui.qs.ax
 
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.flags.SystemExitRestarter
 import com.android.systemui.fragments.FragmentService
 import com.android.systemui.qs.ax.data.repository.AxQsSettingsRepository
 import com.android.systemui.qs.ax.fragment.AxQsFragmentCompose
@@ -38,19 +44,44 @@ constructor(
     private val axQsFragmentComposeProvider: Provider<AxQsFragmentCompose>,
     private val settingsRepository: AxQsSettingsRepository,
     private val axQsViewModel: AxQsViewModel,
+    private val systemExitRestarter: SystemExitRestarter,
+    @Application private val context: Context,
     @Application private val applicationScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : CoreStartable {
+    private var panelStyleObserver: ContentObserver? = null
+
     override fun start() {
         fragmentService.addFragmentInstantiationProvider(
             AxQsFragmentCompose::class.java,
             axQsFragmentComposeProvider,
         )
+        observePanelStyleChanges()
         settingsRepository.init()
         applicationScope.launch(backgroundDispatcher) {
             if (settingsRepository.isModularPanelEnabled()) {
                 axQsViewModel.activate()
             }
         }
+    }
+
+    private fun observePanelStyleChanges() {
+        if (panelStyleObserver != null) return
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    systemExitRestarter.restartSystemUI("Quick Settings panel style changed")
+                }
+            }
+        panelStyleObserver = observer
+        context.contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(QS_PANEL_STYLE),
+            false,
+            observer,
+        )
+    }
+
+    private companion object {
+        const val QS_PANEL_STYLE = "ax_qs_panel_style"
     }
 }
