@@ -16,9 +16,19 @@
 
 package com.android.systemui.qs.ax.domain
 
+import android.content.Context
+import android.provider.Settings
+
 object AxQsMediaPolicy {
-    const val useStockQsMediaHost = false
+    @JvmStatic
+    fun useStockQsMediaHost(context: Context): Boolean =
+        Settings.Secure.getInt(context.contentResolver, QS_PANEL_STYLE, PANEL_STYLE_MODULAR) ==
+            PANEL_STYLE_STOCK
 
     fun keyguardShelfOverlapSpace(shelfSpace: Float, mediaVisible: Boolean): Float =
         if (mediaVisible) 0f else shelfSpace
+
+    private const val QS_PANEL_STYLE = "ax_qs_panel_style"
+    private const val PANEL_STYLE_MODULAR = 0
+    private const val PANEL_STYLE_STOCK = 1
 }

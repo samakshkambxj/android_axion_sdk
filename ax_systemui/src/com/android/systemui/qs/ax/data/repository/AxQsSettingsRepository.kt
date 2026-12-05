@@ -111,6 +111,11 @@ constructor(
             .map(AxQsPanelMode::fromSetting)
             .distinctUntilChanged()
             .stateIn(applicationScope, SharingStarted.Eagerly, AxQsPanelMode.TOGETHER)
+    val modularPanelEnabled: StateFlow<Boolean> =
+        intSetting(QS_PANEL_STYLE, PANEL_STYLE_MODULAR)
+            .map { it == PANEL_STYLE_MODULAR }
+            .distinctUntilChanged()
+            .stateIn(applicationScope, SharingStarted.Eagerly, isModularPanelEnabled())
     val quickPanelOnLeft: StateFlow<Boolean> = boolSetting(QUICK_PANEL_ON_LEFT, false)
     val mediaStyle: StateFlow<LunarisQsMediaStyle> =
         intSetting(MEDIA_STYLE, LunarisQsMediaStyle.AXION.settingValue)
@@ -358,6 +363,12 @@ constructor(
         }
     }
 
+    fun isModularPanelEnabled(): Boolean {
+        val userId = userRepository.getSelectedUserInfo().id
+        return secureSettings.getIntForUser(QS_PANEL_STYLE, PANEL_STYLE_MODULAR, userId) ==
+            PANEL_STYLE_MODULAR
+    }
+
     private fun stringSetting(key: String, default: String? = null): Flow<String?> {
         return userRepository.selectedUserInfo
             .flatMapLatest { user ->
@@ -518,6 +529,8 @@ constructor(
         const val MEDIA_WIDE_STYLE = "ax_qs_media_wide_style"
 
         const val PANEL_MODE = "ax_qs_panel_mode"
+        const val QS_PANEL_STYLE = "ax_qs_panel_style"
+        const val PANEL_STYLE_MODULAR = 0
         const val QUICK_PANEL_ON_LEFT = "ax_qs_quick_panel_on_left"
         const val QQS_COLUMNS = "ax_qqs_columns"
         const val QS_COLUMNS = "ax_qs_columns"

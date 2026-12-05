@@ -48,7 +48,9 @@ constructor(
         )
         settingsRepository.init()
         applicationScope.launch(backgroundDispatcher) {
-            axQsViewModel.activate()
+            if (settingsRepository.isModularPanelEnabled()) {
+                axQsViewModel.activate()
+            }
         }
     }
 }

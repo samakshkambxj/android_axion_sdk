@@ -50,6 +50,12 @@ constructor(
             SharingStarted.Eagerly,
             AxQsPanelMode.TOGETHER,
         )
+    private val modularPanelEnabled =
+        repository.modularPanelEnabled.stateIn(
+            applicationScope,
+            SharingStarted.Eagerly,
+            repository.modularPanelEnabled.value,
+        )
     private val quickPanelOnLeft =
         repository.quickPanelOnLeft.stateIn(applicationScope, SharingStarted.Eagerly, false)
 
@@ -64,7 +70,9 @@ constructor(
     }
 
     fun isSeparateShade(): Boolean =
-        panelMode.value == AxQsPanelMode.SEPARATE && !shadeModeInteractor.isSplitShade
+        modularPanelEnabled.value &&
+            panelMode.value == AxQsPanelMode.SEPARATE &&
+            !shadeModeInteractor.isSplitShade
 
     fun isSeparateQuickPanelGesture(x: Float, width: Float): Boolean {
         val edgeWidth = width * 0.5f
