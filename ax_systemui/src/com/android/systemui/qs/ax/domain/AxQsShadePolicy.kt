@@ -74,6 +74,9 @@ constructor(
             panelMode.value == AxQsPanelMode.SEPARATE &&
             !shadeModeInteractor.isSplitShade
 
+    fun useStockSplitShade(): Boolean =
+        !modularPanelEnabled.value && panelMode.value == AxQsPanelMode.SEPARATE
+
     fun isSeparateQuickPanelGesture(x: Float, width: Float): Boolean {
         val edgeWidth = width * 0.5f
         return if (quickPanelOnLeft.value) x < edgeWidth else x > width - edgeWidth

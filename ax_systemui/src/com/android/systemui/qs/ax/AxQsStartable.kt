@@ -79,9 +79,15 @@ constructor(
             false,
             observer,
         )
+        context.contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(QS_PANEL_MODE),
+            false,
+            observer,
+        )
     }
 
     private companion object {
         const val QS_PANEL_STYLE = "ax_qs_panel_style"
+        const val QS_PANEL_MODE = "ax_qs_panel_mode"
     }
 }

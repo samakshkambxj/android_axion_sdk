@@ -110,7 +110,7 @@ constructor(
         intSetting(PANEL_MODE, AxQsPanelMode.TOGETHER.settingValue)
             .map(AxQsPanelMode::fromSetting)
             .distinctUntilChanged()
-            .stateIn(applicationScope, SharingStarted.Eagerly, AxQsPanelMode.TOGETHER)
+            .stateIn(applicationScope, SharingStarted.Eagerly, currentPanelMode())
     val modularPanelEnabled: StateFlow<Boolean> =
         intSetting(QS_PANEL_STYLE, PANEL_STYLE_MODULAR)
             .map { it == PANEL_STYLE_MODULAR }
@@ -367,6 +367,17 @@ constructor(
         val userId = userRepository.getSelectedUserInfo().id
         return secureSettings.getIntForUser(QS_PANEL_STYLE, PANEL_STYLE_MODULAR, userId) ==
             PANEL_STYLE_MODULAR
+    }
+
+    private fun currentPanelMode(): AxQsPanelMode {
+        val userId = userRepository.getSelectedUserInfo().id
+        val value =
+            secureSettings.getIntForUser(
+                PANEL_MODE,
+                AxQsPanelMode.TOGETHER.settingValue,
+                userId,
+            )
+        return AxQsPanelMode.fromSetting(value)
     }
 
     private fun stringSetting(key: String, default: String? = null): Flow<String?> {
